@@ -166,3 +166,36 @@ test('the phone header scrolls away instead of covering article text', async t =
   await page.evaluate(() => window.scrollTo({ top: 600, behavior: 'instant' }));
   assert.ok(await page.locator('.site-header').evaluate(element => element.getBoundingClientRect().bottom < 0));
 });
+
+test('the same publication date is shown on the article, cards, and RSS', async t => {
+  const page = await openPage(t);
+  const postUrl = '/blog/posts/building-software-for-yourself-again/';
+  const expected = '2026-09-16';
+  for (const [route, dateText] of [
+    ['/blog/', 'Sep 16, 2026'],
+    ['/blog/writing/', 'September 16, 2026'],
+    ['/blog/engineering/', 'September 16, 2026'],
+    ['/blog/career/', 'September 16, 2026'],
+  ]) {
+    const response = await page.goto(origin + route);
+    assert.equal(response.status(), 200);
+    const card = page.locator('article').filter({ has: page.locator(`a[href="${postUrl}"]`) });
+    assert.equal(await card.count(), 1, `post is listed on ${route}`);
+    const metadata = card.locator('.meta, .publication-card-meta');
+    assert.equal((await metadata.textContent()).split(' · ')[0], dateText, `display date on ${route}`);
+    assert.equal(await metadata.locator('time').getAttribute('datetime'), expected, `machine date on ${route}`);
+  }
+  await page.locator(`h2 a[href="${postUrl}"]`).click();
+  await page.waitForURL(origin + postUrl);
+  const articleDate = page.locator('.article-header time');
+  assert.equal(await articleDate.getAttribute('datetime'), expected);
+  assert.equal(await articleDate.textContent(), 'September 16, 2026');
+
+  const feed = await page.request.get(origin + '/blog/rss.xml');
+  assert.equal(feed.status(), 200);
+  const items = (await feed.text()).match(/<item>[\s\S]*?<\/item>/g) ?? [];
+  const item = items.find(entry => entry.includes(postUrl));
+  const pubDate = item?.match(/<pubDate>([^<]+)<\/pubDate>/)?.[1];
+  assert.ok(pubDate, 'post has an RSS publication date');
+  assert.equal(new Date(pubDate).toISOString().slice(0, 10), expected);
+});
