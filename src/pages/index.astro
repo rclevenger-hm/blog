@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import PublicationDate from '../components/PublicationDate.astro';
 
 const base = import.meta.env.BASE_URL;
 const allPosts = (await getCollection('blog', ({ data }) => !data.draft))
@@ -19,7 +20,6 @@ const imageById = {
 };
 
 const posts = allPosts;
-const formatDate = (date) => date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 const heroTags = ['SRE', 'Infrastructure', 'Automation', 'Cloud', 'AI', 'Career', 'Projects', 'Life'];
 ---
 <BaseLayout
@@ -55,7 +55,7 @@ const heroTags = ['SRE', 'Infrastructure', 'Automation', 'Cloud', 'AI', 'Career'
             <a class="publication-card-image-link" href={`${base}posts/${post.id}/`}>
               <img class="publication-card-image" src={imageById[post.id] ?? `${base}article-building.svg`} alt="" loading="lazy" />
             </a>
-            <div class="publication-card-meta">{formatDate(post.data.date)}{post.data.readTime ? ` · ${post.data.readTime}` : ''}</div>
+            <div class="publication-card-meta"><PublicationDate date={post.data.date} month="short" />{post.data.readTime ? ` · ${post.data.readTime}` : ''}</div>
             <div class="publication-card-tags">{post.data.tags.slice(0, 4).map(tag => <span>{tag}</span>)}</div>
             <h2><a href={`${base}posts/${post.id}/`}>{post.data.title}</a></h2>
             <p>{post.data.description}</p>

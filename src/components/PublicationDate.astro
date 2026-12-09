@@ -1,0 +1,18 @@
+---
+interface Props {
+  date: Date;
+  month?: 'short' | 'long';
+}
+
+const { date, month = 'long' } = Astro.props;
+// Frontmatter dates represent calendar days. Keep the display aligned with RSS
+// and the frontmatter, rather than shifting midnight into the build host's day.
+const isoDay = date.toISOString().slice(0, 10);
+const label = date.toLocaleDateString('en-US', {
+  timeZone: 'UTC',
+  month,
+  day: 'numeric',
+  year: 'numeric',
+});
+---
+<time datetime={isoDay}>{label}</time>
